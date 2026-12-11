@@ -42,7 +42,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 16px 10px 20px;
+            padding: 24px 16px;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -50,7 +50,7 @@
 
         .container {
             width: 100%;
-            max-width: 520px;
+            max-width: 420px;
             background: var(--card-bg);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
@@ -114,15 +114,14 @@
         }
 
         /* 已完成：继续接码 */
-        #continueBox { margin-top: 10px; }
+        #continueBox { margin-top: 12px; }
         #continueBox .btn-primary {
-            font-size: 14.5px;
-            padding: 12px 12px;
-            min-height: 46px;
+            font-size: 15px;
+            padding: 14px 12px;
         }
         #continueHint {
-            margin-top: 7px;
-            font-size: 12px;
+            margin-top: 9px;
+            font-size: 12.5px;
             color: var(--text-tertiary);
             line-height: 1.5;
         }
@@ -258,38 +257,6 @@
             border-radius: 4px;
         }
 
-        /* ===== 紧凑化：取号后界面（减少滚动） ===== */
-        .container { padding: 24px 16px 26px; max-width: 520px; }
-        .header { margin-bottom: 16px; }
-        .header .logo { font-size: 26px; }
-        .header .logo .emoji { font-size: 29px; }
-
-        /* 公告：完整显示（不折叠），字号与留白收紧 */
-        .custom-notice-box { padding: 9px 12px 9px 29px; margin: 8px 0 10px; font-size: 12.5px; line-height: 1.5; border-radius: 10px; }
-        .custom-notice-box::before { font-size: 13px; top: -8px; left: 10px; padding: 0 3px; }
-
-        .status-text { padding: 9px 12px; font-size: 13px; margin: 8px 0 10px; }
-
-        .info-card.phone-card { display: flex; align-items: center; gap: 12px; padding: 13px 16px; margin: 12px 0 10px; }
-        .phone-card-main { flex: 1; min-width: 0; }
-        .phone-card .label { font-size: 12px; margin-bottom: 2px; }
-        .phone-card .phone-number { font-size: 26px; letter-spacing: 1.5px; }
-        .btn-copy.phone-copy { margin-top: 0; flex-shrink: 0; padding: 9px 16px; font-size: 13px; }
-
-        .countdown-card { padding: 12px 14px; margin: 10px 0 0; }
-        .cd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-        .countdown-card .cd-num { font-size: 24px; margin: 0; line-height: 1.2; }
-        .countdown-card .cd-track { margin: 7px 0 6px; }
-        .cd-hint { font-size: 11.5px; color: var(--primary); opacity: 0.82; font-weight: 500; line-height: 1.4; }
-        .countdown-card.cd-urgent .cd-hint { color: var(--danger); }
-
-        .tutorial-banner.compact {
-            padding: 11px 14px; font-size: 15px; border-width: 2px;
-            margin-bottom: 12px; animation: none;
-        }
-        .tutorial-banner.compact .tb-icon,
-        .tutorial-banner.compact .tb-arrow { font-size: 18px; }
-
         /* 隐藏了轮询指示器 */
         .polling-indicator { display: none !important; }
         .text-quaternary { display: none !important; }
@@ -312,21 +279,21 @@
         .compact-card {
             background: rgba(255, 255, 255, 0.55);
             border-radius: var(--radius-sm);
-            padding: 11px 11px;
-            margin: 10px 0;
+            padding: 14px 12px;
+            margin: 12px 0;
             border: 1px solid rgba(255, 255, 255, 0.9);
             box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);
         }
         .compact-row {
             display: flex;
-            gap: 8px;
+            gap: 10px;
         }
         .compact-col {
             flex: 1;
             min-width: 0;
             background: rgba(242, 242, 247, 0.75);
             border-radius: var(--radius-xs);
-            padding: 9px 8px;
+            padding: 10px 8px;
             text-align: center;
         }
         .compact-col .label {
@@ -355,290 +322,14 @@
         .compact-copy-row {
             display: flex;
             gap: 8px;
-            margin-top: 8px;
+            margin-top: 10px;
         }
         .compact-copy-row .btn-copy {
             flex: 1;
             margin-top: 0;
             justify-content: center;
-            padding: 7px 10px;
-            font-size: 12.5px;
-        }
-
-        /* ===== 置顶教程大按钮（迅游版） ===== */
-        .tutorial-banner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            width: 100%;
-            padding: 20px 16px;
-            margin: 0 0 18px;
-            background: linear-gradient(135deg, rgba(0, 122, 255, 0.16), rgba(0, 122, 255, 0.06));
-            border: 2.5px dashed rgba(0, 122, 255, 0.55);
-            border-radius: var(--radius-sm);
-            color: var(--primary);
-            font-size: 21px;
-            font-weight: 800;
-            letter-spacing: 0.6px;
-            line-height: 1.3;
-            cursor: pointer;
-            user-select: none;
-            transition: all var(--transition);
-            animation: tutorialGlow 2s ease-in-out infinite;
-        }
-        .tutorial-banner:hover { background: linear-gradient(135deg, rgba(0, 122, 255, 0.24), rgba(0, 122, 255, 0.1)); border-color: var(--primary); }
-        .tutorial-banner:active { transform: scale(0.97); }
-        .tutorial-banner .tb-icon { font-size: 26px; flex-shrink: 0; }
-        .tutorial-banner .tb-arrow { font-size: 26px; font-weight: 400; line-height: 1; margin-left: 2px; }
-
-        @keyframes tutorialGlow {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.28); }
-            50%      { box-shadow: 0 0 0 9px rgba(0, 122, 255, 0); }
-        }
-
-        /* ===== 教程弹窗 ===== */
-        .tutorial-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px 16px;
-            overflow-y: auto;
-        }
-        .tutorial-modal {
-            width: 100%;
-            max-width: 460px;
-            max-height: 90vh;
-            overflow-y: auto;
-            background: #fff;
-            border-radius: var(--radius);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-            padding: 28px 20px 32px;
-            position: relative;
-            animation: modalIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .tutorial-modal::-webkit-scrollbar { width: 4px; }
-        .tutorial-modal::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
-
-        .tutorial-close {
-            position: absolute;
-            top: 16px;
-            right: 16px;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: rgba(0, 0, 0, 0.06);
-            border: none;
-            font-size: 20px;
-            color: var(--text-secondary);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.2s;
-            line-height: 1;
-            z-index: 10;
-        }
-        .tutorial-close:hover { background: rgba(0, 0, 0, 0.12); }
-
-        .tutorial-title {
-            font-size: 22px;
-            font-weight: 700;
-            text-align: center;
-            color: var(--text-primary);
-            margin-bottom: 6px;
-            letter-spacing: -0.3px;
-        }
-        .tutorial-subtitle {
-            text-align: center;
-            color: var(--text-tertiary);
-            font-size: 14px;
-            margin-bottom: 24px;
-        }
-
-        .tutorial-step {
-            margin-bottom: 28px;
-            background: #f8f9fc;
-            border-radius: var(--radius-sm);
-            padding: 16px;
-            border: 1px solid rgba(0, 0, 0, 0.04);
-        }
-        .tutorial-step:last-child { margin-bottom: 0; }
-
-        .tutorial-step-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .tutorial-step-num {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary), #0056b3);
-            color: #fff;
-            font-size: 15px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            box-shadow: 0 3px 8px rgba(0, 122, 255, 0.3);
-        }
-        .tutorial-step-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-
-        .tutorial-step-img {
-            width: 100%;
-            border-radius: var(--radius-xs);
-            border: 1px solid rgba(0, 0, 0, 0.06);
-            display: block;
-            margin-bottom: 12px;
-            background: #f0f0f5;
-            min-height: 80px;
-            object-fit: contain;
-        }
-
-        .tutorial-step-desc {
-            font-size: 14px;
-            color: var(--text-secondary);
-            line-height: 1.7;
-            padding-left: 2px;
-        }
-        .tutorial-step-desc strong {
-            color: var(--primary);
-            font-weight: 600;
-        }
-
-        .tutorial-codes-box {
-            margin-top: 14px;
-            padding: 14px 16px;
-            background: rgba(0, 122, 255, 0.05);
-            border: 1.5px dashed rgba(0, 122, 255, 0.4);
-            border-radius: var(--radius-xs);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .tutorial-code-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-        .tutorial-code-val {
-            font-family: 'SF Mono', 'Consolas', monospace;
-            color: var(--primary);
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            background: #fff;
-            padding: 4px 12px;
-            border-radius: 6px;
-            border: 1px solid rgba(0, 122, 255, 0.2);
-            user-select: all;
-        }
-
-        .tutorial-tip {
-            margin-top: 24px;
-            padding: 14px 16px;
-            background: rgba(255, 149, 0, 0.08);
-            border: 1px solid rgba(255, 149, 0, 0.2);
-            border-radius: var(--radius-xs);
-            font-size: 13px;
-            color: #B25900;
-            line-height: 1.6;
-            text-align: center;
-        }
-
-        .tutorial-footer-btn { margin-top: 24px; }
-
-        /* ===== 口令兑换区（已完成页 / 弹窗） ===== */
-        .codes-card {
-            background: rgba(255, 255, 255, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            border-radius: var(--radius-sm);
-            padding: 11px 11px;
-            margin: 10px 0;
-            text-align: left;
-        }
-        .codes-header {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--text-primary);
-            text-align: center;
-            margin-bottom: 8px;
-        }
-        .code-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: linear-gradient(135deg, rgba(0, 122, 255, 0.06), rgba(0, 122, 255, 0.02));
-            border: 1px solid rgba(0, 122, 255, 0.15);
-            border-radius: var(--radius-xs);
             padding: 8px 10px;
-            margin-bottom: 6px;
-        }
-        .code-item:last-of-type { margin-bottom: 0; }
-        .code-item-label {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-tertiary);
-            flex-shrink: 0;
-        }
-        .code-item-value {
-            flex: 1;
-            min-width: 0;
-            font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--primary);
-            letter-spacing: 0.5px;
-            user-select: all;
-            word-break: break-all;
-        }
-        .code-copy-btn {
-            flex-shrink: 0;
-            background: var(--primary);
-            color: #fff;
-            border: none;
-            border-radius: 999px;
-            padding: 6px 12px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: var(--font);
-            transition: all var(--transition);
-        }
-        .code-copy-btn:hover { background: var(--primary-hover); }
-        .code-copy-btn:active { transform: scale(0.95); }
-        .code-copy-btn.copied { background: var(--success); }
-
-        .codes-wrap {
-            background: rgba(0, 122, 255, 0.04);
-            border: 1.5px dashed rgba(0, 122, 255, 0.35);
-            border-radius: var(--radius-xs);
-            padding: 10px 10px 5px;
-            margin-bottom: 11px;
-            text-align: left;
-        }
-        .codes-wrap-title {
-            font-size: 12.5px;
-            font-weight: 700;
-            color: var(--text-primary);
-            text-align: center;
-            margin-bottom: 8px;
+            font-size: 13px;
         }
 
         /* ===== 收到验证码弹窗 ===== */
@@ -658,47 +349,47 @@
         .code-modal {
             width: 100%;
             max-width: 400px;
-            max-height: 92vh;
+            max-height: 90vh;
             overflow-y: auto;
             background: #fff;
             border-radius: var(--radius);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-            padding: 18px 15px 16px;
+            padding: 26px 18px 22px;
             text-align: center;
             animation: modalIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .code-modal::-webkit-scrollbar { width: 4px; }
         .code-modal::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
 
-        .code-modal-icon { font-size: 32px; line-height: 1; margin-bottom: 4px; }
-        .code-modal-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
-        .code-modal-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; margin-bottom: 12px; }
+        .code-modal-icon { font-size: 42px; line-height: 1; margin-bottom: 6px; }
+        .code-modal-title { font-size: 21px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+        .code-modal-sub { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; margin-bottom: 18px; }
 
-        .cm-grid { display: flex; gap: 8px; margin-bottom: 12px; }
+        .cm-grid { display: flex; gap: 10px; margin-bottom: 16px; }
         .cm-box {
             flex: 1;
             min-width: 0;
             background: rgba(242, 242, 247, 0.9);
             border-radius: var(--radius-xs);
-            padding: 9px 8px;
+            padding: 12px 8px;
             border: 1px solid rgba(0, 0, 0, 0.04);
         }
-        .cm-label { font-size: 11.5px; color: var(--text-tertiary); font-weight: 500; margin-bottom: 4px; }
+        .cm-label { font-size: 12px; color: var(--text-tertiary); font-weight: 500; margin-bottom: 6px; }
         .cm-value {
-            font-size: 16px;
+            font-size: 17px;
             font-weight: 700;
             color: var(--text-primary);
             letter-spacing: 0.5px;
             user-select: all;
             word-break: break-all;
-            margin-bottom: 7px;
+            margin-bottom: 9px;
             line-height: 1.3;
         }
         .cm-value.cm-code-val {
             color: var(--primary);
             font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 20px;
-            letter-spacing: 1.5px;
+            font-size: 22px;
+            letter-spacing: 2px;
         }
         .cm-copy-btn {
             width: 100%;
@@ -706,9 +397,9 @@
             border-radius: 999px;
             background: var(--primary);
             color: #fff;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 600;
-            padding: 7px 6px;
+            padding: 8px 6px;
             cursor: pointer;
             font-family: var(--font);
             transition: all var(--transition);
@@ -722,38 +413,24 @@
             background: rgba(255, 59, 48, 0.08);
             border: 1.5px solid rgba(255, 59, 48, 0.3);
             border-radius: var(--radius-xs);
-            padding: 9px 11px;
-            font-size: 12px;
-            font-weight: 600;
+            padding: 13px 14px;
+            font-size: 13.5px;
+            font-weight: 700;
             color: var(--danger);
-            line-height: 1.55;
+            line-height: 1.65;
             text-align: center;
-            margin-bottom: 12px;
+            margin-bottom: 16px;
         }
-        .code-warning .cw-icon { display: block; font-size: 15px; margin-bottom: 2px; }
-
-        /* 弹窗内主按钮：略矮一点，避免一屏放不下 */
-        .code-modal .btn { min-height: 46px; padding: 12px 18px; font-size: 15px; }
+        .code-warning .cw-icon { display: block; font-size: 18px; margin-bottom: 4px; }
 
         @media (max-width: 480px) {
-            .compact-phone { font-size: 14.5px; }
-            .compact-code { font-size: 17px; letter-spacing: 1.2px; }
-            .code-overlay { padding: 12px 10px; }
-            .code-modal { padding: 15px 13px 14px; max-height: 94vh; border-radius: 18px; }
-            .code-modal-icon { font-size: 28px; }
-            .code-modal-title { font-size: 17px; }
-            .code-modal-sub { font-size: 11.5px; margin-bottom: 10px; }
-            .cm-value { font-size: 14.5px; }
-            .cm-value.cm-code-val { font-size: 18px; letter-spacing: 1.2px; }
-            .code-warning { font-size: 11.5px; padding: 8px 10px; }
-            .code-modal .btn { min-height: 44px; font-size: 14.5px; }
-            .tutorial-modal { padding: 24px 16px 28px; max-height: 95vh; border-radius: 20px; }
-            .tutorial-title { font-size: 20px; }
-            .tutorial-step { padding: 14px; }
-            .tutorial-step-title { font-size: 15px; }
-            .tutorial-step-desc { font-size: 13px; }
-            .tutorial-banner { font-size: 19px; padding: 18px 12px; }
-            .tutorial-banner .tb-icon, .tutorial-banner .tb-arrow { font-size: 23px; }
+            .compact-phone { font-size: 15px; }
+            .compact-code { font-size: 18px; letter-spacing: 1.5px; }
+            .code-modal { padding: 22px 14px 18px; max-height: 95vh; border-radius: 20px; }
+            .code-modal-title { font-size: 19px; }
+            .cm-value { font-size: 15px; }
+            .cm-value.cm-code-val { font-size: 20px; letter-spacing: 1.5px; }
+            .code-warning { font-size: 12.5px; padding: 11px 10px; }
         }
     </style>
 </head>
@@ -764,7 +441,7 @@
         <div id="noOrderView">
             <div class="header">
                 <div class="logo"><span class="emoji">⚡</span> 自动发货</div>
-                <div class="subtitle">游戏加速器会员</div>
+                <div class="subtitle">验证码自动发货</div>
             </div>
             <div class="status-text status-warning" style="margin-top: 20px;">⚠️ 请使用卖家提供的专属链接访问</div>
             <p class="text-tertiary" style="margin-top: 16px;">链接由卖家创建，每个链接仅可使用一次</p>
@@ -780,9 +457,7 @@
                 <div class="reuse-chip hidden" id="reuseChip"></div>
             </div>
 
-            <div id="customNoticeBox" class="custom-notice-box hidden">
-                <div class="notice-text" id="noticeText"></div>
-            </div>
+            <div id="customNoticeBox" class="custom-notice-box hidden"></div>
 
             <div id="lockedBox" class="hidden">
                 <div class="locked-banner">
@@ -796,42 +471,25 @@
             <div id="statusBox"></div>
 
             <div id="initBox">
-                <!-- 教程入口（迅游版） -->
-                <div class="tutorial-banner" onclick="showTutorial()" title="点击查看登录教程">
-                    <span class="tb-icon">📖</span>
-                    <span>首次使用请查看登录教程</span>
-                    <span class="tb-arrow">›</span>
-                </div>
-
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtn" style="font-size: 15px; padding: 15px 10px;">
-                    我已阅读教程，获取号码
+                    获取手机号
                 </button>
                 <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 <span id="initTtlText">180</span> 秒</p>
             </div>
 
             <div id="phoneBox" class="hidden">
-                <!-- 教程入口（迅游版，取号后使用紧凑版） -->
-                <div class="tutorial-banner compact" onclick="showTutorial()" title="点击查看登录教程">
-                    <span class="tb-icon">📖</span>
-                    <span>登录教程</span>
-                    <span class="tb-arrow">›</span>
+                <div class="info-card">
+                    <div class="label">手机号码</div>
+                    <div class="phone-number" id="phoneDisplay">---</div>
                 </div>
-
-                <div class="info-card phone-card">
-                    <div class="phone-card-main">
-                        <div class="label">手机号码</div>
-                        <div class="phone-number" id="phoneDisplay">---</div>
-                    </div>
-                    <button class="btn-copy phone-copy" onclick="copyPhone()">复制</button>
-                </div>
+                <button class="btn-copy" onclick="copyPhone()">复制手机号</button>
 
                 <div class="countdown-card" id="countdownCard">
-                    <div class="cd-top">
-                        <span class="cd-label">⏳ 号码有效期</span>
-                        <span class="cd-num" id="countdownDisplay">180s</span>
-                    </div>
+                    <div class="cd-label">⏳ 号码有效期倒计时</div>
+                    <div class="cd-num" id="countdownDisplay">180s</div>
                     <div class="cd-track"><div class="cd-fill" id="countdownFill"></div></div>
-                    <div class="cd-hint" id="countdownHint">耐心等待验证码，超时自动释放可重新取号</div>
+                    <div class="cd-label" style="font-size:12px;opacity:0.85;" id="countdownHint">倒计时结束号码将自动释放</div>
+                    <div class="cd-label" style="font-size:12px;opacity:0.85;margin-top:2px;">耐心等待验证码，超时可重新取号</div>
                 </div>
 
                 <!-- 轮询状态（默认隐藏） -->
@@ -855,15 +513,8 @@
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">重新获取手机号</button>
             </div>
 
-            <!-- ===== 已完成状态：手机号 + 验证码 + 口令 ===== -->
+            <!-- ===== 已完成状态：手机号 + 验证码 ===== -->
             <div id="doneBox" class="hidden">
-                <!-- 教程入口（迅游版，取号后使用紧凑版） -->
-                <div class="tutorial-banner compact" onclick="showTutorial()" title="点击查看登录教程">
-                    <span class="tb-icon">📖</span>
-                    <span>登录教程</span>
-                    <span class="tb-arrow">›</span>
-                </div>
-
                 <!-- 紧凑：手机号 + 验证码 -->
                 <div class="compact-card">
                     <div class="compact-row">
@@ -888,21 +539,6 @@
                     <p id="continueHint"></p>
                 </div>
 
-                <!-- 口令兑换区（迅游版） -->
-                <div class="codes-card">
-                    <div class="codes-header">登录后兑换以下口令（按顺序全部兑换）</div>
-                    <div class="code-item">
-                        <span class="code-item-label">口令1</span>
-                        <span class="code-item-value">xunyou456</span>
-                        <button class="code-copy-btn" onclick="copyText('xunyou456', this)">复制</button>
-                    </div>
-                    <div class="code-item">
-                        <span class="code-item-label">口令2</span>
-                        <span class="code-item-value">TE727DUH</span>
-                        <button class="code-copy-btn" onclick="copyText('TE727DUH', this)">复制</button>
-                    </div>
-                </div>
-
             </div>
 
             <div id="errorBox" class="hidden">
@@ -912,90 +548,12 @@
         </div>
     </div>
 
-    <!-- ===== 教程弹窗（迅游版） ===== -->
-    <div class="tutorial-overlay hidden" id="tutorialOverlay">
-        <div class="tutorial-modal">
-            <button class="tutorial-close" onclick="closeTutorial()">✕</button>
-
-            <div class="tutorial-title">📖 登录教程</div>
-            <div class="tutorial-subtitle">首次使用请按以下步骤操作</div>
-
-            <!-- 步骤 1 -->
-            <div class="tutorial-step">
-                <div class="tutorial-step-header">
-                    <div class="tutorial-step-num">1</div>
-                    <div class="tutorial-step-title">打开加速器，进入登录页面</div>
-                </div>
-                <img class="tutorial-step-img" src="https://pic.imgdd.cc/i/034aYX6JACIRtd7MvZXSER.png" alt="步骤1：打开加速器登录页面" loading="lazy">
-                <div class="tutorial-step-desc">
-                    迅游客户端必须带有口令入口，<strong>没口令入口去官网重下</strong>，没口令还去接验证码登录不退换
-                </div>
-            </div>
-
-            <!-- 步骤 2 -->
-            <div class="tutorial-step">
-                <div class="tutorial-step-header">
-                    <div class="tutorial-step-num">2</div>
-                    <div class="tutorial-step-title">输入手机号，获取验证码</div>
-                </div>
-                <img class="tutorial-step-img" src="https://pic.imgdd.cc/i/034aYX5ZFV8LOyzHj4xc28.png" alt="步骤2：输入手机号获取验证码" loading="lazy">
-                <div class="tutorial-step-desc">
-                    在登录页面输入上方获取到的<strong>手机号码</strong>，点击<strong>获取验证码</strong>按钮，然后在网页耐心等待验证码，不要二次获取，二次获取导致验证失败不售后。
-                </div>
-            </div>
-
-            <!-- 步骤 3 -->
-            <div class="tutorial-step">
-                <div class="tutorial-step-header">
-                    <div class="tutorial-step-num">3</div>
-                    <div class="tutorial-step-title">按顺序输入口令兑换码</div>
-                </div>
-                <img class="tutorial-step-img" src="https://pic.imgdd.cc/i/034aYXBIl0V6cpti0HZewG.png" alt="步骤3：输入验证码完成登录" loading="lazy">
-                <div class="tutorial-step-desc">
-                    登录后<strong>按顺序输入口令兑换码</strong>全部都要兑换，<strong>囤货不售后</strong>，兑换完成后点击窗口右上角的查看兑换记录
-                </div>
-            </div>
-
-            <!-- 步骤 4 -->
-            <div class="tutorial-step">
-                <div class="tutorial-step-header">
-                    <div class="tutorial-step-num">4</div>
-                    <div class="tutorial-step-title">兑换完成，去已兑换记录激活</div>
-                </div>
-                <img class="tutorial-step-img" src="https://pic.imgdd.cc/i/034aYWzgTWNZbr763i3fBJ.png" alt="步骤4：登录成功" loading="lazy">
-                <div class="tutorial-step-desc">
-                    全部一次激活，不要只激活一个，囤货过期不售后，<strong>有任何问题，拍视频留言，不要扯皮，后台都可以看记录</strong>
-                </div>
-
-                <!-- 教程内口令展示 -->
-                <div class="tutorial-codes-box">
-                    <div class="tutorial-code-item">
-                        <span>口令1：</span>
-                        <span class="tutorial-code-val">xunyou456</span>
-                    </div>
-                    <div class="tutorial-code-item">
-                        <span>口令2：</span>
-                        <span class="tutorial-code-val">TE727DUH</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="tutorial-tip">
-                💡 温馨提示：每个手机号仅可使用一次，退出或者换设备都需要重拍。
-            </div>
-
-            <button class="btn btn-primary tutorial-footer-btn" onclick="closeTutorial()">
-                我知道了
-            </button>
-        </div>
-    </div>
-
     <!-- ===== 收到验证码弹窗 ===== -->
     <div class="code-overlay hidden" id="codeOverlay">
         <div class="code-modal">
             <div class="code-modal-icon">🎉</div>
             <div class="code-modal-title">验证码已收到</div>
-            <div class="code-modal-sub">请立即复制以下信息完成登录</div>
+            <div class="code-modal-sub">请立即复制以下信息</div>
 
             <!-- 手机号 / 验证码 -->
             <div class="cm-grid">
@@ -1011,25 +569,10 @@
                 </div>
             </div>
 
-            <!-- 口令（迅游版） -->
-            <div class="codes-wrap">
-                <div class="codes-wrap-title">🔑 登录后兑换以下口令（按顺序全部兑换）</div>
-                <div class="code-item">
-                    <span class="code-item-label">口令1</span>
-                    <span class="code-item-value">xunyou456</span>
-                    <button class="code-copy-btn" onclick="copyText('xunyou456', this)">复制</button>
-                </div>
-                <div class="code-item">
-                    <span class="code-item-label">口令2</span>
-                    <span class="code-item-value">TE727DUH</span>
-                    <button class="code-copy-btn" onclick="copyText('TE727DUH', this)">复制</button>
-                </div>
-            </div>
-
             <!-- 警告提示 -->
             <div class="code-warning">
-                <span class="cw-icon"></span>
-                按顺序兑换以上口令并且全部激活，<br>囤货以及不按顺序兑换不售后！
+                <span class="cw-icon">⚠️</span>
+                验证码仅供本人使用，请勿分享给他人
             </div>
 
             <button class="btn btn-primary" onclick="closeCodeModal()">我已复制，知道了</button>
@@ -1095,25 +638,6 @@
             const continueHint = document.getElementById('continueHint');
             const timeoutDesc = document.getElementById('timeoutDesc');
 
-            // ===== 教程弹窗（迅游版） =====
-            const tutorialOverlay = document.getElementById('tutorialOverlay');
-
-            window.showTutorial = function() {
-                tutorialOverlay.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-            };
-
-            window.closeTutorial = function() {
-                tutorialOverlay.classList.add('hidden');
-                document.body.style.overflow = '';
-            };
-
-            tutorialOverlay.addEventListener('click', function(e) {
-                if (e.target === tutorialOverlay) {
-                    closeTutorial();
-                }
-            });
-
             // ===== 收到验证码弹窗 =====
             const codeOverlay = document.getElementById('codeOverlay');
             const cmPhone = document.getElementById('cmPhone');
@@ -1146,9 +670,6 @@
                 if (!codeOverlay.classList.contains('hidden')) {
                     closeCodeModal();
                     return;
-                }
-                if (!tutorialOverlay.classList.contains('hidden')) {
-                    closeTutorial();
                 }
             });
 
@@ -1273,8 +794,8 @@
                 const cdHint = document.getElementById('countdownHint');
                 if (cdHint) {
                     cdHint.textContent = (currentMaxRecv >= 2 && currentRecvCount > 0)
-                        ? '倒计时结束后号码保留，可用同号继续接码'
-                        : '耐心等待验证码，超时自动释放可重新取号';
+                        ? '倒计时结束后号码保留，可继续用同号接码'
+                        : '倒计时结束号码将自动释放';
                 }
             }
 
@@ -1313,10 +834,10 @@
                     const resp = await fetch(`${API_BASE}?action=getNotice`);
                     const data = await resp.json();
                     const text = data && data.customNotice ? String(data.customNotice).trim() : '';
-                    if (!text) return;
-                    const noticeText = document.getElementById('noticeText');
-                    noticeText.textContent = text;
-                    customNoticeBox.classList.remove('hidden');
+                    if (text) {
+                        customNoticeBox.textContent = text;
+                        customNoticeBox.classList.remove('hidden');
+                    }
                 } catch (e) {
                     console.warn('公告加载失败', e);
                 }
@@ -1334,13 +855,6 @@
                 copyText(code);
             };
 
-            // 【买家友好】取号失败只显示一句友好提示，不向买家暴露对接码、平台返回、调试信息
-            // 详细原因只打到浏览器控制台，供自己排查
-            function showErrorWithDebug(err) {
-                console.warn('[取号失败]', (err && err.message) || '', (err && err.data) || '');
-                errorMessage.textContent = '暂无可用账号，请联系商家';
-            }
-
             async function apiCall(action, params = {}) {
                 const url = new URL(API_BASE, location.origin);
                 url.searchParams.set('action', action);
@@ -1353,7 +867,7 @@
                     data = await resp.json();
                 } catch (e) {
                     console.error('[API] 接口返回的不是 JSON（HTTP ' + resp.status + '），通常是 functions/ 未部署或路由没命中', e);
-                    const err = new Error(`云端返回了非 JSON 内容（HTTP ${resp.status}）`);
+                    const err = new Error('暂无可用账号，请联系商家');
                     err.status = resp.status;
                     err.data = { debug: { httpStatus: resp.status, note: '接口返回内容不是 JSON，请检查部署/路由' } };
                     throw err;
@@ -1461,12 +975,6 @@
                             if (sms.ttl) updateTtlText(sms.ttl);
                             applyReuseInfo(sms);
 
-                            // 【买家友好】平台返回异常的原因只打到控制台，不在买家界面显示对接码/平台信息
-                            if (sms.smsDebug) {
-                                window.__lastSmsDebug = sms.smsDebug;
-                                console.warn('[SMS] 云端返回异常', sms.smsDebug);
-                            }
-
                             if (sms.status === 'expired') {
                                 handleExpired();
                                 return;
@@ -1486,17 +994,11 @@
 
                     } catch (error) {
                         console.error('[轮询异常]', error);
-                        if (error.data) window.__lastPollError = error.data;
                         if (error.status === 403 || error.status === 404 || error.message.includes('释放') || error.message.includes('失效')) {
                             isOrderLocked = true;
                             stopAllTimers();
                             showUI('locked');
                             return;
-                        }
-                        const errInfo = error.data && (error.data.debug || error.data.smsDebug);
-                        if (errInfo) {
-                            // 【买家友好】只记日志，不在界面显示平台/接口详情
-                            console.warn('[轮询异常] 详情', errInfo);
                         }
                         setStatus('检测网络中，继续等待...', 'warning');
                     }
@@ -1551,7 +1053,9 @@
                     }
                     enableGetButtons();
                     showUI('error');
-                    showErrorWithDebug(e);
+                    // 【买家友好】不向买家暴露对接码/平台原始报错，原因只打控制台
+                    console.warn('[取号失败]', e && e.message, e && e.data);
+                    errorMessage.textContent = '暂无可用账号，请联系商家';
                 } finally {
                     isGettingPhone = false;
                 }
@@ -1687,7 +1191,9 @@
                         return;
                     }
                     showUI('error');
-                    showErrorWithDebug(e);
+                    // 【买家友好】不向买家暴露对接码/平台原始报错，原因只打控制台
+                    console.warn('[订单查询失败]', e && e.message, e && e.data);
+                    errorMessage.textContent = '暂无可用账号，请联系商家';
                 }
             }
 
