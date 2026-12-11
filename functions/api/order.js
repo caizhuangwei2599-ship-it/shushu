@@ -425,8 +425,11 @@ export async function onRequest(context) {
         return jsonResponse({
           success: true,
           apiUser: cfg.user || '',
-          // 【安全】不再返回明文密码。前端只需回显账号与各项设置，密码留空占位即可
           apiPassConfigured: !!String(cfg.pass || '').trim(),
+          // 【新增】reveal=1 时才返回明文密码：用于「新设备输入管理密钥 → 一键恢复云端全部配置」。
+          // 该接口必须带正确 adminKey 才会执行到这里（未授权请求早已被 403 拦下），
+          // 不传 reveal 时 apiPass 为 undefined，JSON 序列化后不会出现该字段。
+          apiPass: url.searchParams.get('reveal') === '1' ? String(cfg.pass || '') : undefined,
           sid: cfg.sid || '',
           sidConfigured: !!String(cfg.sid || '').trim(),
           sidSource: String(cfg.sid || '').trim() ? 'cloud' : 'none',
