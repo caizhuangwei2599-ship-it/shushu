@@ -16,7 +16,18 @@ function resolveTtlSec(filters) {
 const DEFAULT_MAX_RECV = 1;
 const MAX_MAX_RECV = 20;
 
-function resolveReuse(filters) {
+// reuseMode：多次接码时的号码策略
+//   same（默认，兼容历史订单）= 第 2 次起沿用同一号码
+//   new  = 第 2 次起每轮换一个新号码（旧号在平台下架时不再卡住）
+// modeOverride：买家可在用户端临时切换本次策略（仅对多次接码订单生效）
+function resolveReuseMode(filters, modeOverride) {
+  const requested = String(modeOverride || '').trim().toLowerCase();
+  if (requested === 'new' || requested === 'same') return requested;
+  const stored = String((filters && filters.reuseMode) || '').trim().toLowerCase();
+  return stored === 'new' ? 'new' : 'same';
+}
+
+function resolveReuse(filters, modeOverride) {
   const f = filters || {};
   let maxRecv = parseInt(f.maxRecv, 10);
   if (!Number.isFinite(maxRecv) || maxRecv < 2) maxRecv = DEFAULT_MAX_RECV;
@@ -24,26 +35,34 @@ function resolveReuse(filters) {
   let recvCount = parseInt(f.recvCount, 10);
   if (!Number.isFinite(recvCount) || recvCount < 0) recvCount = 0;
   const reusePhone = typeof f.reusePhone === 'string' ? f.reusePhone : '';
+  const mode = resolveReuseMode(f, modeOverride);
+  const multi = maxRecv >= 2;
+  // 是否还能继续接码（只看次数，与号码策略无关）——两种模式接码成功都要扣次数
+  const canContinue = multi && recvCount > 0 && recvCount < maxRecv;
   return {
     maxRecv,
     recvCount,
     remaining: Math.max(0, maxRecv - recvCount),
     reusePhone,
-    multi: maxRecv >= 2,
-    // 仅当已成功接过码、还有剩余次数且保留了号码时才复用
-    canReuse: maxRecv >= 2 && recvCount > 0 && recvCount < maxRecv && !!reusePhone
+    mode,
+    multi,
+    canContinue,
+    // 沿用同号：仅 same 模式且有缓存号码时才复用
+    canReuse: canContinue && mode === 'same' && !!reusePhone
   };
 }
 
 // 返回给前端的复用信息
-function reusePayload(order) {
-  const r = resolveReuse(order && order.filters);
+function reusePayload(order, modeOverride) {
+  const r = resolveReuse(order && order.filters, modeOverride);
   return {
     maxRecv: r.maxRecv,
     recvCount: r.recvCount,
     remaining: r.remaining,
     multi: r.multi,
-    reusePhone: r.multi ? r.reusePhone : ''
+    mode: r.mode,
+    canContinue: r.canContinue,
+    reusePhone: r.multi && r.mode === 'same' ? r.reusePhone : ''
   };
 }
 
@@ -123,7 +142,8 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'platformProjects', 'debugPhone', 'getBalance', 'blockPhone', 'lockOrder',
       'poolList', 'addPhone', 'removePhone', 'resetPool', 'releasePoolPhone',
-      'logList', 'setPhone'
+      'logList', 'setPhone',
+      'dashboardStats', 'diagnoseOrder'
     ]);
 
     // ===== 配置读写工具（替代 __api_config__ / __token_data__）=====
@@ -138,6 +158,47 @@ export async function onRequest(context) {
     }
     async function deleteConfig(key) {
       await DB.prepare('DELETE FROM kv_store WHERE key = ?').bind(key).run();
+    }
+
+    // ===== 后台登录密码 =====
+    // 前端源码里不放任何明文密码：超管密码 shiwoa299 与默认登录密码 qq123654
+    // 只以 SHA-256 的形式存在于后端。登录密码修改后存进 D1，跨设备生效。
+    const SUPER_PASSWORD_HASH = 'c0bfba037d7db756aceccc961d1d432238f12cdb3b6c9754882b3d13987ba1ff';
+    const DEFAULT_LOGIN_PASSWORD_HASH = '7d57a21ae4f96a41869242764c63c2b5a307b44955cf486e4b7b7e2ec2255396';
+
+    async function sha256Hex(value) {
+      const data = new TextEncoder().encode(String(value == null ? '' : value));
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function constantTimeEqual(a, b) {
+      const x = String(a || ''), y = String(b || '');
+      let diff = x.length ^ y.length;
+      for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+      }
+      return diff === 0;
+    }
+    async function getLoginPasswordHash() {
+      const cfg = await getConfig('__login_password__');
+      return String((cfg && cfg.hash) || DEFAULT_LOGIN_PASSWORD_HASH);
+    }
+    // 密码优先从 POST 请求体读，避免明文出现在 URL / 访问日志里
+    async function readPasswordParams() {
+      let body = {};
+      try {
+        if (request.method === 'POST') {
+          const ct = String(request.headers.get('content-type') || '');
+          body = ct.includes('application/json')
+            ? await request.json()
+            : Object.fromEntries(await request.formData());
+        }
+      } catch (e) {}
+      const pick = (name) => {
+        const v = body[name] !== undefined ? body[name] : url.searchParams.get(name);
+        return String(v == null ? '' : v).trim();
+      };
+      return { password: pick('password'), currentPassword: pick('currentPassword'), newPassword: pick('newPassword') };
     }
 
     const apiCfg = await getConfig('__api_config__') || {};
@@ -214,7 +275,9 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'createOrder', 'listActiveOrders', 'listAllOrders', 'releaseAllOrders',
       'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
-      'getNotice', 'platformProjects', 'debugPhone'
+      'getNotice', 'platformProjects', 'debugPhone',
+      'verifyLoginPassword', 'changeLoginPassword',
+      'dashboardStats', 'diagnoseOrder'
     ];
     if (!oid && !poolActions.includes(action)) {
       return jsonResponse({ error: '缺少订单ID' }, 400);
@@ -222,15 +285,36 @@ export async function onRequest(context) {
 
     const HAOZHU = { server: 'api.haozhuma.com', user: apiUser, pass: apiPass, sid };
 
-    // 【改动】取号时以「云端配置的项目ID」为权威，订单里记录的旧/错误 sid 只作参考
-    // 避免历史上用默认值创建出来的订单，一直带着错误项目去请求平台（会返回测试号）
+    // 【改动】项目ID在「创建订单时」固化到订单上，之后云端配置再怎么改都不影响旧链接。
+    // 旧逻辑：云端 sid 永远覆盖订单 sid —— 换项目ID后，上一批订单会被带去新项目取号，必然取不到。
+    // 新逻辑：订单里已记录 sid 就以订单为准；只有订单没记录（历史脏数据）才回退到云端配置。
     function resolveOrderSid(order) {
-      const cloud = String(HAOZHU.sid || '').trim();
       const stored = String((order && order.sid) || '').trim();
-      if (cloud && stored && cloud !== stored) {
-        return { sid: cloud, mismatch: stored };
+      const cloud  = String(HAOZHU.sid || '').trim();
+      if (stored) return { sid: stored, source: 'order', mismatch: '' };
+      return { sid: cloud, source: cloud ? 'cloud' : 'none', mismatch: '' };
+    }
+
+    // 管理员按号码手动释放/拉黑时，也要用该号码所属订单创建时的项目ID，
+    // 否则云端已换成新项目，旧项目的号码不会被真正取消/拉黑。
+    async function resolvePhoneSid(phone) {
+      const fallback = String(HAOZHU.sid || '').trim();
+      if (!phone) return fallback;
+      const poolRow = await DB.prepare('SELECT oid FROM phone_pool WHERE phone = ?').bind(phone).first();
+      let boundOid = poolRow && poolRow.oid;
+      if (!boundOid) {
+        // 多次接码订单收到码后状态是 done，但号码仍占用，也要能反查到它的项目ID
+        const orderRow = await DB.prepare(
+          "SELECT oid FROM orders WHERE phone = ? ORDER BY phone_assigned_at DESC LIMIT 1"
+        ).bind(phone).first();
+        boundOid = orderRow && orderRow.oid;
       }
-      return { sid: cloud || stored, mismatch: '' };
+      if (boundOid) {
+        const boundOrder = await getOrder(boundOid);
+        const sid = boundOrder ? resolveOrderSid(boundOrder).sid : '';
+        if (sid) return sid;
+      }
+      return fallback;
     }
 
     // ===== 订单读写 =====
@@ -427,6 +511,29 @@ export async function onRequest(context) {
     }
 
     switch (action) {
+      // 登录密码相关接口不需要 adminKey：用户凭现有登录密码即可自行修改
+      case 'verifyLoginPassword': {
+        const { password } = await readPasswordParams();
+        if (!password) return jsonResponse({ success: false, error: '请输入密码' }, 400);
+        const hash = await sha256Hex(password);
+        const stored = await getLoginPasswordHash();
+        const isSuper = constantTimeEqual(hash, SUPER_PASSWORD_HASH);
+        return jsonResponse({ success: isSuper || constantTimeEqual(hash, stored), isSuper });
+      }
+
+      case 'changeLoginPassword': {
+        const { currentPassword, newPassword } = await readPasswordParams();
+        if (newPassword.length < 6) return jsonResponse({ error: '新密码至少 6 位' }, 400);
+        const oldHash = await sha256Hex(currentPassword);
+        const stored = await getLoginPasswordHash();
+        const isSuper = constantTimeEqual(oldHash, SUPER_PASSWORD_HASH);
+        if (!isSuper && !constantTimeEqual(oldHash, stored)) {
+          return jsonResponse({ error: '当前登录密码不正确' }, 403);
+        }
+        await putConfig('__login_password__', { hash: await sha256Hex(newPassword), updatedAt: Date.now() });
+        return jsonResponse({ success: true });
+      }
+
       case 'getApiConfig': {
         const cfg = await getConfig('__api_config__') || {};
         return jsonResponse({
@@ -514,7 +621,9 @@ export async function onRequest(context) {
         if (!phone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
         try {
           const tokenStr = await getValidToken();
-          const cancelUrl = `https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${encodeURIComponent(phone)}`;
+          const orderSid = await resolvePhoneSid(phone);
+          if (!orderSid) return sidMissingResponse();
+          const cancelUrl = `https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${encodeURIComponent(orderSid)}&phone=${encodeURIComponent(phone)}`;
           const cancelResp = await fetchWithTimeout(cancelUrl);
           const cancelData = await cancelResp.json();
 
@@ -647,11 +756,14 @@ export async function onRequest(context) {
           ? Math.min(MAX_TTL_SEC, Math.max(MIN_TTL_SEC, parseInt(ttlRaw, 10)))
           : DEFAULT_TTL_SEC;
 
-        // 多次接码：maxRecv >= 2 时，第 2 次起固定沿用同一号码
+        // 多次接码：maxRecv >= 2 时，第 2 次起可继续接码
         const maxRecvRaw = url.searchParams.get('maxRecv');
         let maxRecv      = parseInt(maxRecvRaw, 10);
         if (!Number.isFinite(maxRecv) || maxRecv < 1) maxRecv = DEFAULT_MAX_RECV;
         if (maxRecv > MAX_MAX_RECV) maxRecv = MAX_MAX_RECV;
+        // 号码策略：new=每轮换新号，same（默认）=沿用同号。未传时默认 same 兼容历史行为。
+        const reuseModeRaw = String(url.searchParams.get('reuseMode') || '').trim().toLowerCase();
+        const reuseMode = reuseModeRaw === 'new' ? 'new' : 'same';
 
         const createdAt = Date.now();
         const newOrder = {
@@ -661,11 +773,12 @@ export async function onRequest(context) {
           phone: null, expire: null, code: null,
           fromPool: false,
           createdAt,
-          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, recvCount: 0, reusePhone: '' }
+          // sidLocked 只是标记「此订单的项目ID已在创建时固化」，取号逻辑以 order.sid 为准
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, reuseMode, recvCount: 0, reusePhone: '', sidLocked: true }
         };
 
         await saveOrder(oid, newOrder);
-        return jsonResponse({ success: true, maxRecv });
+        return jsonResponse({ success: true, maxRecv, reuseMode });
       }
 
       case 'generateCard': {
@@ -800,6 +913,16 @@ export async function onRequest(context) {
           if (bal === undefined || bal === null) {
             return jsonResponse({ error: '未找到余额字段，原始响应: ' + JSON.stringify(balanceData) });
           }
+          // 记录余额历史供「数据看板」画趋势（最多 60 个点，失败不影响主流程）
+          try {
+            const hist = await getConfig('__balance_history__') || [];
+            const num = Number(bal);
+            if (Number.isFinite(num)) {
+              hist.push({ t: Date.now(), b: num });
+              while (hist.length > 60) hist.shift();
+              await putConfig('__balance_history__', hist);
+            }
+          } catch (e) {}
           return jsonResponse({ balance: bal });
         }
         return jsonResponse({ error: balanceData.msg || '查询失败' });
@@ -811,8 +934,10 @@ export async function onRequest(context) {
         // 【改动】号码格式校验，避免把非法串发给平台
         if (!/^1\d{10}$/.test(phone)) return jsonResponse({ error: '号码格式不合法（需 11 位、1 开头）' }, 400);
         const tokenStr = await getValidToken();
+        const orderSid = await resolvePhoneSid(phone);
+        if (!orderSid) return sidMissingResponse();
         // 豪猪官方接口名是 addBlackList（大写 L），不是 addBlacklist
-        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${phone}`);
+        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${encodeURIComponent(orderSid)}&phone=${phone}`);
         const blockData = await blockResp.json();
         if (blockData.code == 0) {
           await DB.prepare('DELETE FROM phone_pool WHERE phone = ?').bind(phone).run();
@@ -898,6 +1023,220 @@ export async function onRequest(context) {
         return jsonResponse({ logs: results });
       }
 
+      // ===== 数据看板：今日订单/取号/成功率 + 近7日趋势 + 余额历史 =====
+      case 'dashboardStats': {
+        // 以北京时间计算「今日 0 点」，D1 里 created_at 存的是毫秒时间戳
+        const nowMs = Date.now();
+        const todayStartUtc = Date.UTC(
+          new Date(nowMs + 8 * 3600 * 1000).getUTCFullYear(),
+          new Date(nowMs + 8 * 3600 * 1000).getUTCMonth(),
+          new Date(nowMs + 8 * 3600 * 1000).getUTCDate()
+        ) - 8 * 3600 * 1000;
+        const sevenDaysAgo = todayStartUtc - 6 * 24 * 3600 * 1000;
+
+        // 今日指标：created_at 与 phone_assigned_at 分别统计
+        const todayOrdersRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE created_at >= ?'
+        ).bind(todayStartUtc).first();
+        const todayAssignedRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE phone_assigned_at >= ?'
+        ).bind(todayStartUtc).first();
+        const todayDoneRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE done_time >= ?'
+        ).bind(todayStartUtc).first();
+        const activeRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE status = 'active'"
+        ).first();
+        const newRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE status = 'new'"
+        ).first();
+        const poolAvailableRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM phone_pool WHERE status = 'available'"
+        ).first();
+        const poolInUseRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM phone_pool WHERE status = 'in_use'"
+        ).first();
+
+        // 近7日订单趋势：按创建时间;done_time 为空时按 created_at 兜底
+        const { results: trendRows } = await DB.prepare(`
+          SELECT
+            strftime('%Y-%m-%d', COALESCE(done_time, created_at) / 1000, 'unixepoch', '+8 hours') AS day,
+            COUNT(*) AS orders
+          FROM orders
+          WHERE COALESCE(done_time, created_at) >= ?
+          GROUP BY day ORDER BY day
+        `).bind(sevenDaysAgo).all();
+        const trendMap = {};
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(todayStartUtc - i * 24 * 3600 * 1000 + 8 * 3600 * 1000);
+          const key = d.toISOString().slice(0, 10);
+          trendMap[key] = 0;
+        }
+        for (const r of trendRows) {
+          if (r.day && Object.prototype.hasOwnProperty.call(trendMap, r.day)) {
+            trendMap[r.day] = r.orders;
+          }
+        }
+        const trend = Object.keys(trendMap).sort().map(day => ({ day, orders: trendMap[day] }));
+
+        // 余额历史（由 getBalance 成功时写入）
+        let balanceHistory = [];
+        try {
+          const hist = await getConfig('__balance_history__');
+          if (Array.isArray(hist)) balanceHistory = hist.slice(-30);
+        } catch (e) {}
+
+        const num = (row) => (row && Number(row.c)) || 0;
+        const todayOrders = num(todayOrdersRow);
+        const todayAssigned = num(todayAssignedRow);
+        const todayDone = num(todayDoneRow);
+        const successRate = todayAssigned > 0
+          ? Math.min(100, Math.round((todayDone / todayAssigned) * 100))
+          : 0;
+
+        return jsonResponse({
+          success: true,
+          stats: {
+            todayOrders,
+            todayAssigned,
+            todayDone,
+            successRate,
+            activeOrders: num(activeRow),
+            newOrders: num(newRow),
+            poolAvailable: num(poolAvailableRow),
+            poolInUse: num(poolInUseRow)
+          },
+          trend,
+          balanceHistory,
+          serverTime: nowMs
+        });
+      }
+
+      // ===== 订单诊断：按订单号/链接返回订单完整生命周期 =====
+      case 'diagnoseOrder': {
+        const input = String(url.searchParams.get('target') || oid || '').trim();
+        // 支持输入完整链接：从任意位置抽出 HZ + 6~20 位字母数字
+        const match = input.match(/HZ[A-Z0-9]{6,20}/i);
+        const targetOid = match ? match[0].toUpperCase() : '';
+        if (!targetOid) return jsonResponse({ error: '请输入有效的订单号或订单链接' }, 400);
+
+        const order = await getOrder(targetOid);
+        if (!order) {
+          return jsonResponse({
+            success: true,
+            found: false,
+            oid: targetOid,
+            message: '未找到该订单，请确认订单号是否正确，或该订单已被清理。'
+          });
+        }
+
+        const reuse = resolveReuse(order.filters);
+        const sidInfo = resolveOrderSid(order);
+        const cloudSid = String(apiCfg.sid || '').trim();
+        const filters = order.filters || {};
+        const ttlSec = resolveTtlSec(filters);
+
+        // 号码操作日志（该订单相关）
+        let logs = [];
+        try {
+          const r = await DB.prepare(
+            'SELECT phone, action, time FROM phone_logs WHERE oid = ? ORDER BY id DESC LIMIT 50'
+          ).bind(targetOid).all();
+          logs = (r && r.results) || [];
+        } catch (e) {}
+
+        // 号池状态
+        let poolEntry = null;
+        if (order.phone) {
+          try {
+            const r = await DB.prepare('SELECT phone, status, oid, expire FROM phone_pool WHERE phone = ?')
+              .bind(order.phone).first();
+            poolEntry = r || null;
+          } catch (e) {}
+        }
+        // 活跃索引
+        let inActiveIndex = false;
+        try {
+          const r = await DB.prepare('SELECT oid FROM active_orders WHERE oid = ?').bind(targetOid).first();
+          inActiveIndex = !!r;
+        } catch (e) {}
+
+        // 状态解读
+        const now = Date.now();
+        let statusText = '';
+        let statusLevel = 'info';
+        if (order.status === 'new') { statusText = '已创建，等待用户取号'; statusLevel = 'info'; }
+        else if (order.status === 'active') {
+          if (order.expire && now >= order.expire) { statusText = '号码已过期，等待用户下次访问自动重置'; statusLevel = 'warn'; }
+          else { statusText = '用户已取号，号码有效中'; statusLevel = 'ok'; }
+        }
+        else if (order.status === 'done') {
+          statusText = reuse.multi && reuse.canReuse ? '已成功接码，同号码仍可继续接码' : '已成功接码，流程完成';
+          statusLevel = 'ok';
+        }
+        else if (order.status === 'expired') { statusText = '链接已过期'; statusLevel = 'warn'; }
+        else if (order.status === 'released') { statusText = '已被管理员释放，用户无法继续取号'; statusLevel = 'warn'; }
+        else { statusText = '状态：' + order.status; statusLevel = 'info'; }
+
+        // 诊断问题列表
+        const issues = [];
+        if (!sidInfo.sid) issues.push({ level: 'error', text: '订单与云端均未配置项目ID，取号会失败' });
+        if (sidInfo.source === 'cloud' && cloudSid) {
+          issues.push({ level: 'warn', text: '历史订单未固化项目ID，当前按云端项目 ' + cloudSid + ' 取号' });
+        }
+        if (order.status === 'active' && order.expire && now >= order.expire) {
+          issues.push({ level: 'warn', text: '号码已过有效期，用户下次访问时会自动重置并重新取号' });
+        }
+        if (reuse.multi && reuse.remaining <= 0 && order.status === 'done') {
+          issues.push({ level: 'warn', text: '多次接码次数已用完（' + reuse.recvCount + '/' + reuse.maxRecv + '）' });
+        }
+        if (order.phone && !isValidPhoneNumber(order.phone)) {
+          issues.push({ level: 'error', text: '订单记录的号码格式异常：' + order.phone });
+        } else if (order.phone && isDemoPhone(order.phone)) {
+          issues.push({ level: 'error', text: '订单号码是平台演示号 ' + order.phone + '，不是真实号码' });
+        }
+        if (order.status === 'active' && !order.phone) {
+          issues.push({ level: 'error', text: '状态为进行中但没有号码，数据异常' });
+        }
+        if (issues.length === 0) issues.push({ level: 'ok', text: '未发现明显异常' });
+
+        return jsonResponse({
+          success: true,
+          found: true,
+          oid: targetOid,
+          order: {
+            status: order.status,
+            statusText,
+            statusLevel,
+            sid: sidInfo.sid,
+            sidSource: sidInfo.source,
+            cloudSid,
+            phone: order.phone || '',
+            code: order.code || '',
+            createdAt: order.createdAt,
+            phoneAssignedAt: order.phoneAssignedAt,
+            doneTime: order.doneTime,
+            expire: order.expire,
+            fromPool: order.fromPool,
+            ttlSec,
+            maxRecv: reuse.maxRecv,
+            recvCount: reuse.recvCount,
+            remaining: reuse.remaining,
+            multi: reuse.multi,
+            filters: {
+              ascription: filters.ascription || '',
+              paragraph: filters.paragraph || '',
+              exclude: filters.exclude || '',
+              uid: filters.uid || ''
+            }
+          },
+          logs,
+          pool: poolEntry,
+          inActiveIndex,
+          issues
+        });
+      }
+
       case 'status': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ status: 'invalid', phone: null, expire: null, code: null });
@@ -930,23 +1269,40 @@ export async function onRequest(context) {
         if (!order) return jsonResponse({ error: '订单不存在或已失效' }, 404);
         if (order.status === 'released') return jsonResponse({ error: '订单已被管理员释放' }, 403);
 
-        const reuse = resolveReuse(order.filters);
+        // 买家可在用户端临时切换本次号码策略（same 沿用同号 / new 换新号）
+        const reuseModeOverride = url.searchParams.get('reuseMode');
+        const reuse = resolveReuse(order.filters, reuseModeOverride);
 
-        // 已完成：仅当还有剩余接码次数时允许继续（沿用同一号码）
-        if (order.status === 'done' && !(reuse.multi && reuse.canReuse)) {
+        // 已完成：只要还剩接码次数就允许继续（同号/换号两种模式都放行）
+        if (order.status === 'done' && !reuse.canContinue) {
           return jsonResponse({
             error: reuse.multi ? '本链接接码次数已用完' : '订单已完成',
-            ...reusePayload(order)
+            ...reusePayload(order, reuseModeOverride)
           }, 403);
         }
 
-        // 已过期：多次接码则保留号码等待复用，否则按原逻辑重置
+        // 已过期：沿用同号模式保留号码等待复用；换号模式按原逻辑重置取新号
         if (order.status === 'expired') {
-          if (!(reuse.multi && reuse.canReuse)) {
+          if (!reuse.canReuse) {
             order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
             order.filters = Object.assign({}, order.filters, { reusePhone: '' });
             await saveOrder(oid, order);
           }
+        }
+
+        // 【换号模式】已接过码且还有次数：先释放上一轮号码，再回到 new 重新取号
+        // recvCount 不清零 —— 无论同号还是换号，接码成功都照常扣次数
+        let swappedToNew = false;
+        if (reuse.mode === 'new' && order.status === 'done' && reuse.canContinue) {
+          swappedToNew = true;
+          await releaseOrderPhone(order, oid);
+          order.status = 'new';
+          order.phone = null;
+          order.expire = null;
+          order.code = null;
+          order.fromPool = false;
+          order.filters = Object.assign({}, order.filters, { reusePhone: '' });
+          await saveOrder(oid, order);
         }
 
         // 进行中且未到期：直接返回当前号码，不重复占用
@@ -993,9 +1349,9 @@ export async function onRequest(context) {
         const orderSid = resolvedSid.sid;
         // 【改动】订单和云端都没有项目ID时，不再带着空 sid 去请求平台（那样必然拿到异常号）
         if (!orderSid) return sidMissingResponse();
-        if (resolvedSid.mismatch) {
-          console.warn('[sid] 订单记录的项目ID与云端不一致，已改用云端：', resolvedSid.mismatch, '->', orderSid);
-          await addLog(order.phone || '', oid, 'sid_mismatch_use_cloud');
+        if (resolvedSid.source === 'cloud') {
+          console.warn('[sid] 订单未记录项目ID，按当前云端配置取号：', orderSid);
+          await addLog(order.phone || '', oid, 'sid_from_cloud');
         }
         const tokenStr = await getValidToken();
         const ttlMs = resolveTtlSec(order.filters) * 1000;
@@ -1051,7 +1407,7 @@ export async function onRequest(context) {
 
         const reuseExtra = reuseFailed
           ? { reuseFailed: true, reuseMsg: '原号码已无法继续接码，已为你分配新号码' }
-          : {};
+          : (swappedToNew ? { swappedToNew: true } : {});
 
         if (order.assignedPhone) {
           const reqUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(order.assignedPhone)}`;
